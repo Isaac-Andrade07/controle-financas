@@ -1,14 +1,14 @@
-# 💰 Controle de Finanças Pessoais
+# Controle de Finanças Pessoais
 
 ![Testes](https://github.com/Isaac-Andrade07/controle-financas/actions/workflows/testes.yml/badge.svg)
 
 Aplicação **full-stack** para organizar receitas, despesas e metas financeiras: uma **API REST em Python** com banco **SQLite** e um front-end em **JavaScript** com gráficos.
 
-🔗 **Demonstração online:** https://isaac-andrade07.github.io/controle-financas/
+**Demonstração online:** https://isaac-andrade07.github.io/controle-financas/
 
 > No GitHub Pages o site roda em **modo demonstração** (dados salvos no navegador), porque o Pages não executa Python. Clique em **Carregar dados de exemplo** para ver o painel completo. Rodando localmente com o back-end, os dados vão para o banco SQLite.
 
-## ✨ Funcionalidades
+## Funcionalidades
 
 **Visão geral**
 - Receitas, despesas, saldo e taxa de economia do mês
@@ -30,7 +30,7 @@ Aplicação **full-stack** para organizar receitas, despesas e metas financeiras
 - Categorias de receita e despesa com cores personalizadas
 - Proteção contra excluir categoria que está em uso
 
-## 🧱 Arquitetura
+## Arquitetura
 
 ```
 ┌────────────────────┐   fetch (JSON)   ┌──────────────────────┐      ┌──────────┐
@@ -47,7 +47,7 @@ Aplicação **full-stack** para organizar receitas, despesas e metas financeiras
 - **Padrão adaptador no front-end**: `ApiRemota` e `ApiLocal` têm os mesmos métodos, então a interface funciona igual com ou sem servidor.
 - **Segurança básica**: consultas SQL parametrizadas (contra SQL injection), escape de HTML (contra XSS), limite de tamanho das requisições e chaves estrangeiras ativadas.
 
-## 🔌 Endpoints da API
+## Endpoints da API
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
@@ -86,7 +86,7 @@ python backend/servidor.py
 
 O banco `financas.db` é criado automaticamente com categorias padrão.
 
-## 🧪 Testes
+## Testes
 
 ```bash
 python -m unittest discover tests -v   # 13 testes da API e do banco
@@ -95,7 +95,7 @@ npm test                                # 7 testes do front-end
 
 Os testes rodam automaticamente no **GitHub Actions** a cada envio.
 
-## 📁 Estrutura
+## Estrutura
 
 ```
 backend/
@@ -111,7 +111,7 @@ css/style.css     → visual, tema claro/escuro e responsividade
 tests/            → testes em Python (unittest) e JavaScript (node:test)
 ```
 
-## 👤 Autor
+## Autor
 
 **Isaac Raphael Oliveira Andrade**
 Estudante de Análise e Desenvolvimento de Sistemas
