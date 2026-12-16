@@ -168,3 +168,41 @@ dialog footer { border-top: 1px solid var(--borda); }
   .abas { order: 3; width: 100%; overflow-x: auto; }
   .filtros input { width: 100%; }
 }
+
+/* ---------- Acesso (entrar, criar conta) ---------- */
+body.fora > header, body.fora > main, body.fora > .faixa { display: none !important; }
+.acesso { flex: 1; display: grid; place-items: center; padding: 32px 16px;
+  background: radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--marca) 22%, transparent), transparent 55%), var(--fundo); }
+.acesso-card { width: min(420px, 100%); background: var(--card); border: 1px solid var(--borda); border-radius: 18px; padding: 28px 24px; box-shadow: var(--sombra); display: grid; gap: 14px; }
+.acesso-card h1 { font-size: 1.45rem; line-height: 1.2; margin: 6px 0 0; }
+.acesso-card .sub { color: var(--suave); font-size: .92rem; }
+.acesso-card .marca { display: flex; align-items: center; gap: 8px; }
+.abas-acesso { display: grid; grid-template-columns: 1fr 1fr; background: var(--hover); border-radius: 10px; padding: 4px; }
+.abas-acesso button { border: none; background: none; padding: 8px; border-radius: 8px; font-weight: 600; color: var(--suave); }
+.abas-acesso button.ativo { background: var(--card); color: var(--texto); box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+.acesso-card .btn { padding: 11px 14px; font-size: 1rem; }
+.acesso-card small { font-weight: 400; color: var(--suave); }
+.acesso-card input { font-size: 1rem; padding: 10px 12px; }
+label.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+label.check input { width: auto; }
+.aguarde { font-size: .85rem; color: var(--suave); }
+#btnDemo { justify-self: center; }
+
+/* ---------- Conta ---------- */
+#modalConta, #modalPrivacidade { width: min(520px, 94vw); }
+.conta .corpo-modal { padding: 16px 18px 20px; display: grid; gap: 10px; }
+.conta h3 { font-size: .92rem; margin-top: 8px; }
+.conta .quem { display: grid; }
+.conta .quem span, .conta .nota { color: var(--suave); font-size: .88rem; }
+.conta .botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.conta label.btn { display: inline-block; color: var(--texto); font-size: .9rem; cursor: pointer; }
+.formulario.linha { grid-template-columns: 1fr 1fr auto; align-items: center; }
+#formExcluir { grid-template-columns: 1fr auto; }
+.btn.perigo:not(.sec) { background: var(--vermelho); color: #fff; }
+.texto p { font-size: .9rem; line-height: 1.55; }
+.rodape a { color: inherit; }
+@media (max-width: 560px) { .formulario.linha { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .acoes-topo { flex-wrap: wrap; width: 100%; }
+  .acoes-topo input { flex: 1 1 140px; }
+}
