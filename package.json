@@ -1,11 +1,11 @@
 {
-  "name": "controle-financas",
-  "version": "1.0.0",
-  "description": "Controle de finanças pessoais com back-end em Python e front-end em JavaScript",
+  "name": "minhas-financas",
+  "version": "2.0.0",
+  "description": "Controle financeiro pessoal com contas individuais: API em Python (FastAPI e PostgreSQL) e front-end em JavaScript",
   "type": "module",
   "scripts": {
-    "test": "node --test",
-    "start": "python backend/servidor.py"
+    "test": "node --test tests/regras.test.js",
+    "start": "uvicorn app.main:app --reload"
   },
   "author": "Isaac Raphael Oliveira Andrade"
 }

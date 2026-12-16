@@ -1,0 +1,14 @@
+# Deploy no Render (https://render.com): New + > Blueprint > escolha este repositório.
+services:
+  - type: web
+    name: minhas-financas-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/saude
+    envVars:
+      - key: DATABASE_URL
+        sync: false # cole a URL do PostgreSQL (Neon) no painel do Render
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGENS
+        value: https://isaac-andrade07.github.io
