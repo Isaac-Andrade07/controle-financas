@@ -1,23 +1,81 @@
 // Acesso aos dados com duas implementações que têm os mesmos métodos:
-//  - ApiRemota: conversa com o back-end em Python (dados no SQLite)
-//  - ApiLocal: guarda no navegador, para o site funcionar no GitHub Pages sem servidor
+//  - ApiRemota: conversa com a API em Python (cada pessoa com a própria conta, dados no PostgreSQL)
+//  - ApiLocal: guarda no navegador, para experimentar sem criar conta
 // A interface não sabe qual está usando. Isso é o padrão "adaptador".
 
+import { API_URL } from "./config.js";
 import { paraCentavos, filtrarTransacoes, calcularResumo } from "./regras.js";
 
-class ApiRemota {
-  modo = "api";
+const CHAVE_SESSAO = "financas-sessao";
+
+export const sessao = {
+  ler() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO)); } catch { return null; }
+  },
+  salvar(dados) {
+    try { localStorage.setItem(CHAVE_SESSAO, JSON.stringify(dados)); } catch { /* sem armazenamento */ }
+  },
+  limpar() {
+    try { localStorage.removeItem(CHAVE_SESSAO); } catch { /* sem armazenamento */ }
+  }
+};
+
+async function chamar(metodo, caminho, { corpo, form, token } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (corpo) headers["Content-Type"] = "application/json";
+  let resposta;
+  try {
+    resposta = await fetch(`${API_URL}/api/${caminho}`, {
+      method: metodo,
+      headers,
+      body: form ? new URLSearchParams(form) : corpo ? JSON.stringify(corpo) : undefined
+    });
+  } catch {
+    throw new Error("Sem conexão com o servidor. Verifique sua internet e tente de novo.");
+  }
+  if (resposta.status === 204) return null;
+  const tipo = resposta.headers.get("content-type") || "";
+  const dados = tipo.includes("json") ? await resposta.json() : await resposta.text();
+  if (!resposta.ok) {
+    const erro = new Error(dados?.detail || "Não foi possível concluir. Tente de novo.");
+    erro.status = resposta.status;
+    throw erro;
+  }
+  return dados;
+}
+
+// Cadastro e login: devolvem uma ApiRemota já autenticada.
+export async function registrar(nome, email, senha) {
+  const r = await chamar("POST", "auth/registrar", { corpo: { nome, email, senha } });
+  sessao.salvar({ token: r.access_token, usuario: r.usuario });
+  return new ApiRemota(r.access_token, r.usuario);
+}
+
+export async function entrar(email, senha) {
+  const r = await chamar("POST", "auth/login", { form: { username: email, password: senha } });
+  sessao.salvar({ token: r.access_token, usuario: r.usuario });
+  return new ApiRemota(r.access_token, r.usuario);
+}
+
+export class ApiRemota {
+  modo = "conta";
+
+  constructor(token, usuario) {
+    this.token = token;
+    this.usuario = usuario;
+  }
 
   async requisitar(metodo, caminho, corpo) {
-    const resposta = await fetch(`api/${caminho}`, {
-      method: metodo,
-      headers: corpo ? { "Content-Type": "application/json" } : {},
-      body: corpo ? JSON.stringify(corpo) : undefined
-    });
-    if (resposta.status === 204) return null;
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.erro || "Erro na requisição.");
-    return dados;
+    try {
+      return await chamar(metodo, caminho, { corpo, token: this.token });
+    } catch (erro) {
+      if (erro.status === 401) {
+        sessao.limpar();
+        window.dispatchEvent(new CustomEvent("sessao-expirada"));
+      }
+      throw erro;
+    }
   }
 
   categorias() { return this.requisitar("GET", "categorias"); }
@@ -38,6 +96,17 @@ class ApiRemota {
   excluirMeta(id) { return this.requisitar("DELETE", `metas/${id}`); }
 
   resumo(mes) { return this.requisitar("GET", `resumo?mes=${mes}`); }
+
+  // Conta
+  backup() { return this.requisitar("GET", "conta/backup"); }
+  exportarCsv() { return this.requisitar("GET", "conta/exportar.csv"); }
+  importar(dados) { return this.requisitar("POST", "conta/importar", dados); }
+  trocarSenha(senha_atual, nova_senha) { return this.requisitar("PUT", "conta/senha", { senha_atual, nova_senha }); }
+  async excluirConta(senha) {
+    await this.requisitar("POST", "conta/excluir", { senha });
+    sessao.limpar();
+  }
+  sair() { sessao.limpar(); }
 }
 
 const CHAVE = "financas-demo";
@@ -210,20 +279,26 @@ export class ApiLocal {
     this.salvar();
   }
 
+  // Mesmo formato do backup da API, para levar os dados da demonstração para uma conta.
+  backup() {
+    const nomeCategoria = id => this.dados.categorias.find(c => c.id === id)?.nome || "Outros";
+    return {
+      categorias: this.dados.categorias.map(({ nome, tipo, cor }) => ({ nome, tipo, cor })),
+      transacoes: this.dados.transacoes.map(t => ({
+        descricao: t.descricao, valor_centavos: t.valor_centavos, tipo: t.tipo,
+        categoria: nomeCategoria(t.categoria_id), data: t.data
+      })),
+      metas: this.dados.metas.map(({ nome, alvo_centavos, guardado_centavos, prazo }) =>
+        ({ nome, alvo_centavos, guardado_centavos, prazo }))
+    };
+  }
+
+  temDados() {
+    return this.dados.transacoes.length > 0 || this.dados.metas.length > 0;
+  }
+
   async limpar() {
     this.storage?.removeItem(CHAVE);
     this.dados = this.carregar();
   }
-}
-
-// Usa o back-end se ele estiver rodando; senão, cai para o modo demonstração.
-export async function conectar() {
-  try {
-    const controle = new AbortController();
-    const timer = setTimeout(() => controle.abort(), 1500);
-    const resposta = await fetch("api/saude", { signal: controle.signal });
-    clearTimeout(timer);
-    if (resposta.ok && (await resposta.json()).status === "ok") return new ApiRemota();
-  } catch { /* sem back-end */ }
-  return new ApiLocal();
 }

@@ -1,6 +1,6 @@
-// Interface: liga as telas à API (remota ou local).
+// Interface: liga as telas à API (conta na nuvem ou demonstração no navegador).
 
-import { conectar } from "./api.js";
+import { ApiLocal, ApiRemota, entrar, registrar, sessao } from "./api.js";
 import { formatarMoeda, mesAtual, nomeMes, progressoMeta, paraCsv } from "./regras.js";
 import { barrasComparativas, rosca } from "./graficos.js";
 
@@ -44,6 +44,7 @@ function valorComSinal(t) {
 // ---------- Renderização ----------
 
 async function render() {
+  if (!estado.api || document.body.classList.contains("fora")) return;
   estado.categorias = await estado.api.categorias();
   if (estado.rota === "visao") await renderVisao();
   if (estado.rota === "transacoes") await renderTransacoes();
@@ -116,7 +117,7 @@ async function renderMetas() {
   $("listaMetas").innerHTML = metas.map(m => {
     const p = progressoMeta(m);
     const dica = p.concluida
-      ? `<span class="concluida">Meta concluída! 🎉</span>`
+      ? `<span class="concluida">Meta concluída!</span>`
       : p.porMes
         ? `<span class="dica">Guardando <b>${formatarMoeda(p.porMes)}</b> por mês você chega lá até ${dataBr(m.prazo)}.</span>`
         : `<span class="dica">Faltam ${formatarMoeda(p.faltam)}.</span>`;
@@ -290,17 +291,92 @@ function atualizarBotaoTema() {
   $("btnTema").textContent = document.documentElement.dataset.tema === "escuro" ? "☀️" : "🌙";
 }
 
-function mostrarModo() {
-  const faixa = $("faixaModo");
-  faixa.hidden = false;
-  if (estado.api.modo === "api") {
-    faixa.classList.add("api");
-    $("textoModo").textContent = "Conectado ao back-end em Python: os dados estão no banco SQLite.";
-    $("btnExemplo").hidden = true;
-    $("btnLimparDemo").hidden = true;
-    return;
+function baixar(conteudo, nome, tipo) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  link.download = nome;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+// ---------- Acesso e conta ----------
+
+function mostrarAcesso(mensagem = "") {
+  document.body.classList.add("fora");
+  $("acesso").hidden = false;
+  $("erroAcesso").textContent = mensagem;
+}
+
+function trocarAbaAcesso(aba) {
+  document.querySelectorAll("[data-aba-acesso]").forEach(b => b.classList.toggle("ativo", b.dataset.abaAcesso === aba));
+  $("formEntrar").hidden = aba !== "entrar";
+  $("formCriar").hidden = aba !== "criar";
+  $("erroAcesso").textContent = "";
+}
+
+async function acessar(evento, acao) {
+  evento.preventDefault();
+  const botao = evento.target.querySelector("button");
+  botao.disabled = true;
+  $("erroAcesso").textContent = "";
+  const aguarde = setTimeout(() => { $("aguardeAcesso").hidden = false; }, 2500);
+  try {
+    const api = await acao(Object.fromEntries(new FormData(evento.target)));
+    const demo = estado.api instanceof ApiLocal ? estado.api : new ApiLocal();
+    estado.api = api;
+    // Quem testou sem conta não perde nada: os dados do navegador vão para a conta nova.
+    if (demo.temDados()) {
+      const r = await api.importar(demo.backup());
+      await demo.limpar();
+      aviso(`Seus dados da demonstração foram levados para a conta (${r.transacoes} transações).`);
+    }
+    evento.target.reset();
+    entrarNoApp();
+  } catch (erro) {
+    $("erroAcesso").textContent = erro.message;
+  } finally {
+    clearTimeout(aguarde);
+    $("aguardeAcesso").hidden = true;
+    botao.disabled = false;
   }
-  $("textoModo").textContent = "Modo demonstração: os dados ficam salvos só no seu navegador.";
+}
+
+function entrarNoApp() {
+  document.body.classList.remove("fora");
+  $("acesso").hidden = true;
+  mostrarModo();
+  irPara();
+}
+
+function mostrarModo() {
+  const conta = estado.api.modo === "conta";
+  $("faixaModo").hidden = conta;
+  $("btnConta").hidden = !conta;
+  if (conta) {
+    $("contaNome").textContent = estado.api.usuario.nome;
+    $("contaEmail").textContent = estado.api.usuario.email;
+  } else {
+    $("textoModo").textContent = "Modo demonstração: os dados ficam só neste navegador e podem ser perdidos.";
+  }
+}
+
+function configurarConta() {
+  document.querySelectorAll("[data-aba-acesso]").forEach(b => b.addEventListener("click", () => trocarAbaAcesso(b.dataset.abaAcesso)));
+  $("formEntrar").addEventListener("submit", e => acessar(e, d => entrar(d.email, d.senha)));
+  $("formCriar").addEventListener("submit", e => acessar(e, d => registrar(d.nome, d.email, d.senha)));
+  $("btnDemo").addEventListener("click", () => {
+    estado.api = new ApiLocal();
+    entrarNoApp();
+  });
+  ["linkPrivacidade", "linkPrivacidadeRodape"].forEach(id => $(id).addEventListener("click", e => {
+    e.preventDefault();
+    $("modalPrivacidade").showModal();
+  }));
+
+  $("btnCriarConta").addEventListener("click", () => {
+    mostrarAcesso();
+    trocarAbaAcesso("criar");
+  });
   $("btnExemplo").addEventListener("click", async () => {
     await estado.api.carregarExemplo();
     aviso("Dados de exemplo carregados.");
@@ -312,13 +388,78 @@ function mostrarModo() {
     aviso("Dados apagados.");
     render();
   });
+
+  $("btnConta").addEventListener("click", () => {
+    $("erroConta").textContent = "";
+    $("formExcluir").hidden = true;
+    $("modalConta").showModal();
+  });
+  $("btnBackup").addEventListener("click", () => tentar(async () => {
+    const dados = await estado.api.backup();
+    baixar(JSON.stringify(dados, null, 2), `minhas-financas-backup-${hoje()}.json`, "application/json");
+  }, "Backup baixado."));
+  $("btnCsvConta").addEventListener("click", () => tentar(async () => {
+    baixar(await estado.api.exportarCsv(), `minhas-financas-${hoje()}.csv`, "text/csv;charset=utf-8");
+  }, "Planilha baixada."));
+  $("arquivoImportar").addEventListener("change", async e => {
+    const arquivo = e.target.files[0];
+    e.target.value = "";
+    if (!arquivo) return;
+    try {
+      const r = await estado.api.importar(JSON.parse(await arquivo.text()));
+      aviso(`Importado: ${r.transacoes} transações, ${r.metas} metas e ${r.categorias} categorias novas.`);
+      render();
+    } catch (erro) {
+      $("erroConta").textContent = erro instanceof SyntaxError ? "O arquivo não é um backup válido." : erro.message;
+    }
+  });
+  $("formSenha").addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      await estado.api.trocarSenha(e.target.atual.value, e.target.nova.value);
+      e.target.reset();
+      aviso("Senha alterada.");
+    } catch (erro) {
+      $("erroConta").textContent = erro.message;
+    }
+  });
+  $("btnSair").addEventListener("click", () => {
+    estado.api.sair();
+    $("modalConta").close();
+    mostrarAcesso();
+    trocarAbaAcesso("entrar");
+  });
+  $("btnExcluirConta").addEventListener("click", () => {
+    $("formExcluir").hidden = false;
+    $("formExcluir").senha.focus();
+  });
+  $("formExcluir").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!confirm("Excluir a conta apaga todos os seus registros para sempre. Deseja continuar?")) return;
+    try {
+      await estado.api.excluirConta(e.target.senha.value);
+      $("modalConta").close();
+      mostrarAcesso("Sua conta e todos os dados foram excluídos.");
+    } catch (erro) {
+      $("erroConta").textContent = erro.message;
+    }
+  });
+  window.addEventListener("sessao-expirada", () => mostrarAcesso("Sua sessão expirou. Entre novamente."));
 }
 
-async function iniciar() {
-  estado.api = await conectar();
-  mostrarModo();
+function iniciar() {
   configurar();
-  irPara();
+  configurarConta();
+  const salva = sessao.ler();
+  if (salva?.token) {
+    estado.api = new ApiRemota(salva.token, salva.usuario);
+    entrarNoApp();
+  } else {
+    mostrarAcesso();
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* o app funciona sem o modo instalável */ });
+  }
 }
 
 iniciar();
