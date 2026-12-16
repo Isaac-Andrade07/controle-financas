@@ -89,3 +89,18 @@ test("modo demonstração valida e persiste como a API", async () => {
   assert.equal((await recarregada.metas())[0].guardado_centavos, 50000);
   assert.equal((await recarregada.resumo("2026-11")).despesas_centavos, 3550);
 });
+
+test("backup do modo demonstração usa o formato aceito pela API", async () => {
+  const api = new ApiLocal(storageFalso());
+  assert.equal(api.temDados(), false);
+  const categoria = (await api.categorias()).find(c => c.nome === "Moradia");
+  await api.criarTransacao({ descricao: "Aluguel", valor: "1.200,00", tipo: "despesa", categoria_id: categoria.id, data: "2026-12-10" });
+  await api.criarMeta({ nome: "Reserva", alvo: "5000", prazo: "" });
+  const backup = api.backup();
+  assert.equal(api.temDados(), true);
+  assert.deepEqual(backup.transacoes, [
+    { descricao: "Aluguel", valor_centavos: 120000, tipo: "despesa", categoria: "Moradia", data: "2026-12-10" }
+  ]);
+  assert.deepEqual(backup.metas, [{ nome: "Reserva", alvo_centavos: 500000, guardado_centavos: 0, prazo: null }]);
+  assert.equal(backup.categorias.length, 8);
+});
