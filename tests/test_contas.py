@@ -11,13 +11,13 @@ def login(cliente, email, senha):
 
 def test_cadastro_cria_categorias_padrao_e_login_funciona(cliente, ana):
     assert len(ana.get("/api/categorias").json()) == 8
-    r = login(cliente, "ANA@exemplo.com ", "senha1234")
+    r = login(cliente, "ANA@exemplo.com ", "Cofrinho2026")
     assert r.status_code == 200
     assert r.json()["usuario"]["nome"] == "Ana Souza"
 
 
 def test_email_repetido_e_senha_fraca_sao_recusados(cliente, ana):
-    r = cliente.post("/api/auth/registrar", json={"nome": "Outra", "email": "ana@exemplo.com", "senha": "senha1234"})
+    r = cliente.post("/api/auth/registrar", json={"nome": "Outra", "email": "ana@exemplo.com", "senha": "Cofrinho2026"})
     assert r.status_code == 409
     r = cliente.post("/api/auth/registrar", json={"nome": "Outra", "email": "o@exemplo.com", "senha": "somenteletras"})
     assert r.status_code == 422 and "letras e números" in r.json()["detail"]
@@ -32,7 +32,7 @@ def test_rotas_exigem_login(cliente):
 def test_bloqueia_apos_muitas_senhas_erradas(cliente, ana):
     for _ in range(get_settings().login_max_falhas):
         assert login(cliente, "ana@exemplo.com", "errada123").status_code == 401
-    assert login(cliente, "ana@exemplo.com", "senha1234").status_code == 429
+    assert login(cliente, "ana@exemplo.com", "Cofrinho2026").status_code == 429
 
 
 def test_cada_pessoa_ve_so_os_proprios_dados(ana, bruno):
@@ -90,10 +90,16 @@ def test_nao_usa_categoria_de_outra_pessoa(ana, bruno):
 
 
 def test_trocar_senha(cliente, ana):
-    assert ana.put("/api/conta/senha", json={"senha_atual": "errada", "nova_senha": "nova12345"}).status_code == 403
-    assert ana.put("/api/conta/senha", json={"senha_atual": "senha1234", "nova_senha": "nova12345"}).status_code == 204
-    assert login(cliente, "ana@exemplo.com", "senha1234").status_code == 401
-    assert login(cliente, "ana@exemplo.com", "nova12345").status_code == 200
+    nova = "Poupanca2027"
+    assert ana.put("/api/conta/senha", json={"senha_atual": "errada", "nova_senha": nova}).status_code == 403
+    r = ana.put("/api/conta/senha", json={"senha_atual": "Cofrinho2026", "nova_senha": nova})
+    assert r.status_code == 200
+    novo_token = r.json()["access_token"]
+    assert login(cliente, "ana@exemplo.com", "Cofrinho2026").status_code == 401
+    assert login(cliente, "ana@exemplo.com", nova).status_code == 200
+    # o token antigo deixa de valer; o novo, devolvido na troca, continua funcionando
+    assert ana.get("/api/auth/eu").status_code == 401
+    assert cliente.get("/api/auth/eu", headers={"Authorization": f"Bearer {novo_token}"}).status_code == 200
 
 
 def test_excluir_conta_apaga_tudo_e_invalida_o_token(cliente, ana, bruno):
@@ -101,11 +107,11 @@ def test_excluir_conta_apaga_tudo_e_invalida_o_token(cliente, ana, bruno):
     ana.post("/api/metas", json={"nome": "Viagem", "alvo": "5000"})
     bruno.lancar()
     assert ana.post("/api/conta/excluir", json={"senha": "errada"}).status_code == 403
-    assert ana.post("/api/conta/excluir", json={"senha": "senha1234"}).status_code == 204
+    assert ana.post("/api/conta/excluir", json={"senha": "Cofrinho2026"}).status_code == 204
 
     assert ana.get("/api/transacoes").status_code == 401
-    assert login(cliente, "ana@exemplo.com", "senha1234").status_code == 401
+    assert login(cliente, "ana@exemplo.com", "Cofrinho2026").status_code == 401
     assert len(bruno.get("/api/transacoes").json()) == 1  # a conta do Bruno não é afetada
     # O e-mail fica livre para um novo cadastro
-    r = cliente.post("/api/auth/registrar", json={"nome": "Ana", "email": "ana@exemplo.com", "senha": "senha1234"})
+    r = cliente.post("/api/auth/registrar", json={"nome": "Ana", "email": "ana@exemplo.com", "senha": "Cofrinho2026"})
     assert r.status_code == 201
