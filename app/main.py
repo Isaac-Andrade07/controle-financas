@@ -64,20 +64,88 @@ def traduzir_erro(e: dict, campo: str) -> str:
     return f"{nome}: valor inválido"
 
 
+CABECALHOS_SEGURANCA = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+# A API só devolve JSON/CSV: nada ali deve rodar script, carregar recurso ou abrir dentro de outro site.
+CSP_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+
+class LimiteCorpo:
+    """Recusa requisições grandes demais antes de ler tudo para a memória (evita travar o servidor)."""
+
+    def __init__(self, app, maximo: int) -> None:
+        self.app, self.maximo = app, maximo
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        tamanho = dict(scope.get("headers") or []).get(b"content-length")
+        if tamanho is not None and (not tamanho.isdigit() or int(tamanho) > self.maximo):
+            resposta = JSONResponse(status_code=413, content={"detail": "Arquivo ou requisição grande demais."})
+            return await resposta(scope, receive, send)
+        recebido = 0
+
+        async def receive_limitado():
+            nonlocal recebido
+            mensagem = await receive()
+            if mensagem["type"] == "http.request":
+                recebido += len(mensagem.get("body", b""))
+                if recebido > self.maximo:
+                    raise ValueError("corpo grande demais")
+            return mensagem
+
+        try:
+            await self.app(scope, receive_limitado, send)
+        except ValueError as e:
+            if str(e) != "corpo grande demais":
+                raise
+            resposta = JSONResponse(status_code=413, content={"detail": "Arquivo ou requisição grande demais."})
+            await resposta(scope, receive, send)
+
+
 def criar_app(database_url: str | None = None) -> FastAPI:
     s = get_settings()
     url = database_url or s.database_url
-    if s.jwt_secret == CHAVE_PADRAO and not url.startswith("sqlite"):
-        raise RuntimeError("Defina JWT_SECRET (uma chave longa e aleatória) antes de usar um banco de produção.")
+    if not url.startswith("sqlite") and (s.jwt_secret == CHAVE_PADRAO or len(s.jwt_secret) < 32):
+        raise RuntimeError("Defina JWT_SECRET (no mínimo 32 caracteres aleatórios) antes de usar um banco de produção.")
     banco.configurar(url)
 
-    app = FastAPI(title="Minhas Finanças API", version="2.0.0", description=DESCRICAO)
+    docs = s.docs_publicas
+    app = FastAPI(
+        title="Minhas Finanças API",
+        version="2.1.0",
+        description=DESCRICAO,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+
+    @app.middleware("http")
+    async def cabecalhos_seguranca(request: Request, call_next):
+        resposta = await call_next(request)
+        for nome, valor in CABECALHOS_SEGURANCA.items():
+            resposta.headers.setdefault(nome, valor)
+        caminho = request.url.path
+        if caminho.startswith("/api/"):
+            resposta.headers["Content-Security-Policy"] = CSP_API
+            resposta.headers["Cache-Control"] = "no-store"  # dados financeiros nunca ficam em cache
+        return resposta
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=s.lista_cors,
+        allow_credentials=False,  # o token vai no cabeçalho Authorization, não em cookie
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
     )
+    app.add_middleware(LimiteCorpo, maximo=s.max_corpo_bytes)
 
     @app.exception_handler(RequestValidationError)
     async def erro_validacao(_: Request, exc: RequestValidationError) -> JSONResponse:

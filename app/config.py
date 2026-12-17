@@ -18,8 +18,16 @@ class Settings(BaseSettings):
     jwt_secret: str = CHAVE_PADRAO
     jwt_expira_dias: int = 30  # app de uso pessoal: a pessoa não precisa entrar toda hora
     bcrypt_custo: int = 12
-    login_max_falhas: int = 5
+    login_max_falhas: int = 5  # por e-mail e por IP, dentro da janela
     login_janela_min: int = 15
+    cadastros_por_ip_hora: int = 5
+    max_corpo_bytes: int = 3_000_000  # tamanho máximo de uma requisição (o backup completo cabe folgado)
+
+    # No Render a API fica atrás de proxies (Cloudflare + balanceador). Localmente, não.
+    confiar_cabecalhos_proxy: bool = False
+
+    # Documentação interativa (/docs). Fica ligada em desenvolvimento e desligada em produção.
+    docs_publicas: bool = True
 
     # Origens que podem chamar a API pelo navegador (separadas por vírgula)
     cors_origens: str = "http://localhost:8000,http://127.0.0.1:8000"

@@ -45,6 +45,53 @@ class Texto(BaseModel):
 # ---------- Conta ----------
 
 
+# Senhas que aparecem no topo de todo vazamento. Mesmo tendo letras e números, não são aceitas.
+SENHAS_COMUNS = {
+    "senha123",
+    "senha1234",
+    "senha12345",
+    "senha@123",
+    "12345678a",
+    "a12345678",
+    "abc12345",
+    "abcd1234",
+    "abc123456",
+    "qwerty123",
+    "qwerty12",
+    "password1",
+    "password123",
+    "passw0rd",
+    "brasil123",
+    "mudar123",
+    "teste123",
+    "admin123",
+    "iloveyou1",
+    "1q2w3e4r",
+    "1q2w3e4r5t",
+    "q1w2e3r4",
+    "123mudar",
+    "102030abc",
+    "flamengo1",
+    "corinthians1",
+    "palmeiras1",
+    "gremio123",
+    "123456ab",
+    "11223344a",
+    "asdf1234",
+    "zaq12wsx",
+}
+
+
+def validar_senha(v: str) -> str:
+    if len(v.encode()) > 72:
+        raise ValueError("A senha pode ter no máximo 72 bytes (letras com acento contam como mais de um).")
+    if not (re.search(r"[A-Za-zÀ-ÿ]", v) and re.search(r"\d", v)):
+        raise ValueError("A senha precisa ter letras e números.")
+    if v.lower() in SENHAS_COMUNS or len(set(v)) < 4:
+        raise ValueError("Essa senha é muito fácil de adivinhar. Escolha outra.")
+    return v
+
+
 class RegistroIn(Texto):
     nome: str = Field(min_length=2, max_length=80)
     email: EmailStr
@@ -55,11 +102,20 @@ class RegistroIn(Texto):
     def minusculo(cls, v: str) -> str:
         return v.lower()
 
+    @field_validator("nome")
+    @classmethod
+    def sem_controle(cls, v: str) -> str:
+        if re.search(r"[\x00-\x1f\x7f<>]", v):
+            raise ValueError("Nome com caracteres inválidos.")
+        return v
+
     @field_validator("senha")
     @classmethod
-    def senha_forte(cls, v: str) -> str:
-        if not (re.search(r"[A-Za-z]", v) and re.search(r"\d", v)):
-            raise ValueError("A senha precisa ter letras e números.")
+    def senha_forte(cls, v: str, info) -> str:
+        validar_senha(v)
+        email = (info.data or {}).get("email") or ""
+        if email and v.lower() in {email.lower(), email.split("@")[0].lower()}:
+            raise ValueError("A senha não pode ser igual ao e-mail.")
         return v
 
 
@@ -77,17 +133,17 @@ class TokenOut(BaseModel):
 
 
 class TrocaSenhaIn(BaseModel):
-    senha_atual: str
+    senha_atual: str = Field(max_length=200)
     nova_senha: str = Field(min_length=8, max_length=72)
 
     @field_validator("nova_senha")
     @classmethod
     def senha_forte(cls, v: str) -> str:
-        return RegistroIn.senha_forte(v)
+        return validar_senha(v)
 
 
 class ConfirmacaoSenhaIn(BaseModel):
-    senha: str
+    senha: str = Field(max_length=200)
 
 
 # ---------- Categorias ----------

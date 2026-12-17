@@ -24,6 +24,8 @@ class Usuario(Base):
     nome: Mapped[str] = mapped_column(String(80))
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
     senha_hash: Mapped[str] = mapped_column(String(100))
+    # Sobe quando a pessoa troca a senha ou pede "sair de todos os aparelhos": invalida os tokens antigos.
+    token_versao: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     criado_em: Mapped[datetime] = mapped_column(UTCDateTime(), default=agora)
 
     # Ao excluir a conta, o banco apaga junto tudo o que é da pessoa (LGPD: direito à eliminação).

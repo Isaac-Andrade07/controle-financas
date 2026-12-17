@@ -30,6 +30,8 @@ def usuario_atual(db: Db, token: Annotated[str, Depends(oauth2)]) -> Usuario:
         raise erro from None
     if usuario is None:  # conta excluída: o token antigo deixa de valer
         raise erro
+    if dados.get("ver", 0) != usuario.token_versao:  # senha trocada ou "sair de todos": token antigo não vale
+        raise erro
     return usuario
 
 
