@@ -48,16 +48,20 @@ PostgreSQL (Neon)
 ## Segurança e privacidade
 
 - **Isolamento entre contas:** toda consulta filtra pelo usuário logado. Tentar acessar ou alterar o registro de outra pessoa devolve 404, como se ele não existisse. Isso é coberto por testes para cada tipo de operação.
-- **Senhas:** guardadas apenas como hash bcrypt.
-- **Login:** bloqueio temporário depois de várias senhas erradas, e mesmo tempo de resposta para e-mail existente ou não, para não revelar quem tem conta.
-- **Tokens:** JWT assinado e com validade. Se a conta for excluída, o token deixa de valer na hora.
+- **Senhas:** guardadas apenas como hash bcrypt. Mínimo de 8 caracteres com letras e números; senhas muito comuns ou iguais ao e-mail são recusadas.
+- **Força bruta:** bloqueio de 15 minutos depois de 5 senhas erradas (por e-mail e por IP), limite de cadastros por IP e de tentativas de senha em ações sensíveis. O IP é lido de um jeito que o cliente não consegue falsificar.
+- **Login:** mesmo tempo de resposta para e-mail existente ou não, para não revelar quem tem conta.
+- **Tokens:** JWT com algoritmo, audiência e validade conferidos. Trocar a senha, usar "Sair de todos os aparelhos" ou excluir a conta invalida na hora todos os tokens antigos.
+- **Cabeçalhos e navegador:** HSTS, CSP, X-Frame-Options, nosniff e `Cache-Control: no-store` na API; CSP no site, que só roda scripts próprios e só conversa com a API oficial. Textos digitados são escapados antes de ir para a tela (contra XSS).
+- **Servidor:** CORS só para o domínio do site, limite de 3 MB por requisição, `/docs` desligado em produção e container sem root.
+- **Automação:** testes de segurança no CI, CodeQL a cada push, pip-audit nas dependências e Dependabot. Detalhes em [SECURITY.md](SECURITY.md).
 - **LGPD:** política de privacidade no cadastro, exportação de todos os dados e exclusão definitiva da conta, feita pelo próprio banco com `ON DELETE CASCADE`.
 - **Dinheiro em centavos:** valores guardados como inteiros, sem erro de arredondamento.
 - **CSV seguro:** textos que começam com `=`, `+`, `-` ou `@` são escapados para o Excel não os executar como fórmula.
 
 ## API
 
-Documentação interativa (Swagger) em `/docs` quando a API está rodando.
+Documentação interativa (Swagger) em `/docs` quando a API roda localmente (em produção fica desligada).
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -75,7 +79,8 @@ Documentação interativa (Swagger) em `/docs` quando a API está rodando.
 | GET | `/api/conta/backup` | Backup completo em JSON |
 | GET | `/api/conta/exportar.csv` | Planilha com as transações |
 | POST | `/api/conta/importar` | Importa um backup |
-| PUT | `/api/conta/senha` | Troca a senha |
+| PUT | `/api/conta/senha` | Troca a senha (encerra as sessões dos outros aparelhos) |
+| POST | `/api/conta/sair-de-todos` | Encerra a sessão em todos os aparelhos |
 | POST | `/api/conta/excluir` | Exclui a conta e todos os dados |
 
 ## Como rodar localmente
