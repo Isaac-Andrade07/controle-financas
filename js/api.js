@@ -101,7 +101,17 @@ export class ApiRemota {
   backup() { return this.requisitar("GET", "conta/backup"); }
   exportarCsv() { return this.requisitar("GET", "conta/exportar.csv"); }
   importar(dados) { return this.requisitar("POST", "conta/importar", dados); }
-  trocarSenha(senha_atual, nova_senha) { return this.requisitar("PUT", "conta/senha", { senha_atual, nova_senha }); }
+  async trocarSenha(senha_atual, nova_senha) {
+    // A troca encerra as sessões nos outros aparelhos e devolve um token novo para este.
+    const r = await this.requisitar("PUT", "conta/senha", { senha_atual, nova_senha });
+    this.token = r.access_token;
+    sessao.salvar({ token: r.access_token, usuario: r.usuario });
+    return r;
+  }
+  async sairDeTodos() {
+    await this.requisitar("POST", "conta/sair-de-todos");
+    sessao.limpar();
+  }
   async excluirConta(senha) {
     await this.requisitar("POST", "conta/excluir", { senha });
     sessao.limpar();

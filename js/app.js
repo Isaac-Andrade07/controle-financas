@@ -418,7 +418,7 @@ function configurarConta() {
     try {
       await estado.api.trocarSenha(e.target.atual.value, e.target.nova.value);
       e.target.reset();
-      aviso("Senha alterada.");
+      aviso("Senha alterada. Os outros aparelhos precisarão entrar de novo.");
     } catch (erro) {
       $("erroConta").textContent = erro.message;
     }
@@ -428,6 +428,17 @@ function configurarConta() {
     $("modalConta").close();
     mostrarAcesso();
     trocarAbaAcesso("entrar");
+  });
+  $("btnSairTodos").addEventListener("click", async () => {
+    if (!confirm("Encerrar a sessão em todos os aparelhos, inclusive neste?")) return;
+    try {
+      await estado.api.sairDeTodos();
+      $("modalConta").close();
+      mostrarAcesso();
+      trocarAbaAcesso("entrar");
+    } catch (erro) {
+      $("erroConta").textContent = erro.message;
+    }
   });
   $("btnExcluirConta").addEventListener("click", () => {
     $("formExcluir").hidden = false;
