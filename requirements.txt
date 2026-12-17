@@ -1,5 +1,5 @@
 # Versões fixas = as mesmas usadas nos testes
-fastapi==0.165.0
+fastapi==0.168.0
 uvicorn[standard]==0.55.0
 SQLAlchemy==2.1.9
 psycopg==3.3.9
