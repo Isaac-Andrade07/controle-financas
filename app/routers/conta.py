@@ -9,15 +9,22 @@ from sqlalchemy import select
 
 from ..deps import Db, UsuarioAtual
 from ..models import Categoria, Meta, Transacao
-from ..schemas import BackupIn, ConfirmacaoSenhaIn, TrocaSenhaIn
-from ..security import conferir_senha, gerar_hash
+from ..schemas import BackupIn, ConfirmacaoSenhaIn, TokenOut, TrocaSenhaIn, UsuarioOut
+from ..security import conferir_senha, criar_token, erro_429, exigir_dentro_do_limite, gerar_hash, limitador
 
 router = APIRouter(prefix="/api/conta", tags=["Conta"])
 
 
 def exigir_senha(usuario, senha: str) -> None:
+    """Confere a senha antes de ações sensíveis. Erros repetidos bloqueiam por 15 minutos,
+    para que um token roubado não sirva para descobrir a senha por tentativa e erro."""
+    chave = f"senha-usuario:{usuario.id}"
+    if limitador.excedeu(chave, 5, 15 * 60):
+        raise erro_429()
     if not conferir_senha(senha, usuario.senha_hash):
+        limitador.registrar(chave)
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Senha incorreta.")
+    limitador.limpar(chave)
 
 
 @router.get("/backup")
@@ -85,6 +92,7 @@ def importar(dados: BackupIn, usuario: UsuarioAtual, db: Db) -> dict:
     existente (mesma data, descrição, valor, tipo e categoria) são ignoradas, então importar
     o mesmo arquivo duas vezes não duplica nada.
     """
+    exigir_dentro_do_limite(f"importar:{usuario.id}", 10, 60, "Muitas importações seguidas. Tente de novo mais tarde.")
     categorias = {
         (c.nome.lower(), c.tipo): c for c in db.scalars(select(Categoria).where(Categoria.usuario_id == usuario.id))
     }
@@ -148,10 +156,24 @@ def importar(dados: BackupIn, usuario: UsuarioAtual, db: Db) -> dict:
     return {"categorias": novas_categorias, "transacoes": novas_transacoes, "metas": novas_metas}
 
 
-@router.put("/senha", status_code=status.HTTP_204_NO_CONTENT)
-def trocar_senha(dados: TrocaSenhaIn, usuario: UsuarioAtual, db: Db) -> Response:
+@router.put("/senha", response_model=TokenOut)
+def trocar_senha(dados: TrocaSenhaIn, usuario: UsuarioAtual, db: Db) -> TokenOut:
+    """Troca a senha e encerra as sessões em todos os outros aparelhos. Devolve um token novo para este."""
     exigir_senha(usuario, dados.senha_atual)
+    if dados.nova_senha == dados.senha_atual:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A nova senha precisa ser diferente da atual.")
     usuario.senha_hash = gerar_hash(dados.nova_senha)
+    usuario.token_versao += 1
+    db.commit()
+    return TokenOut(
+        access_token=criar_token(usuario.id, usuario.token_versao), usuario=UsuarioOut.model_validate(usuario)
+    )
+
+
+@router.post("/sair-de-todos", status_code=status.HTTP_204_NO_CONTENT)
+def sair_de_todos(usuario: UsuarioAtual, db: Db) -> Response:
+    """Encerra a sessão em todos os aparelhos (útil se perder o celular ou entrar num computador público)."""
+    usuario.token_versao += 1
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
