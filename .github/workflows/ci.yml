@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   api:
     name: API (Python)
@@ -46,6 +49,18 @@ jobs:
           alembic check
           alembic downgrade base
           alembic upgrade head
+
+  dependencias:
+    name: Vulnerabilidades nas dependências
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      - name: pip-audit (falha se alguma biblioteca tiver vulnerabilidade conhecida)
+        run: pip-audit -r requirements.txt --strict
 
   front:
     name: Front-end (JavaScript)
