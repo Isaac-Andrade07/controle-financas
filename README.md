@@ -6,6 +6,14 @@ Controle financeiro pessoal em que cada pessoa tem a própria conta. Receitas, d
 
 **Acesse:** https://isaac-andrade07.github.io/controle-financas/
 
+## Telas
+
+![Visão geral do mês](capturas/painel.jpg)
+
+![Lista de transações](capturas/transacoes.jpg)
+
+<p align="center"><img src="capturas/celular.jpg" width="560" alt="Entrada e visão geral no celular"></p>
+
 ## Funcionalidades
 
 **Conta**
