@@ -4,22 +4,28 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://minhas-financas-api-uado.onrender.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Controle financeiro pessoal: receitas, despesas, metas e relatórios, com seus dados guardados na sua conta">
   <title>Minhas Finanças</title>
-  <meta name="theme-color" content="#059669">
+  <meta name="theme-color" content="#0e0e10">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23059669%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22%3ER$%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230e0e10%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%23c6f432%22/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/tema.js"></script>
 </head>
 <body>
   <!-- ACESSO: entrar, criar conta ou experimentar sem conta -->
   <section class="acesso" id="acesso" hidden>
+    <div class="acesso-arte" aria-hidden="true">
+      <div class="bloco b1"><span>Mercado</span><strong>R$ 640</strong></div>
+      <div class="bloco b2"><span>Transporte</span><strong>R$ 310</strong></div>
+      <div class="bloco b3"><span>Casa</span><strong>R$ 520</strong></div>
+      <div class="bloco b4"><span>Reserva</span><strong>62%</strong></div>
+    </div>
     <div class="acesso-card">
-      <div class="marca"><span class="logo">R$</span><strong>Minhas Finanças</strong></div>
-      <h1>Suas finanças organizadas, em qualquer aparelho</h1>
+      <div class="marca"><span class="logo" aria-hidden="true"></span><strong>Minhas Finanças</strong></div>
+      <h1>Seu dinheiro, do jeito que dá para entender.</h1>
       <p class="sub">Receitas, despesas e metas guardadas na sua conta. Troque de celular ou de computador e continue de onde parou.</p>
       <div class="abas-acesso" role="tablist">
         <button type="button" role="tab" data-aba-acesso="entrar" class="ativo">Entrar</button>
@@ -45,17 +51,17 @@
   </section>
 
   <header class="topo">
-    <div class="marca"><span class="logo">R$</span><strong>Minhas Finanças</strong></div>
+    <div class="marca"><span class="logo" aria-hidden="true"></span><strong>Minhas Finanças</strong></div>
     <nav class="abas" aria-label="Seções">
-      <a href="#/visao" data-rota="visao">Visão geral</a>
-      <a href="#/transacoes" data-rota="transacoes">Transações</a>
-      <a href="#/metas" data-rota="metas">Metas</a>
-      <a href="#/categorias" data-rota="categorias">Categorias</a>
+      <a href="#/visao" data-rota="visao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Início</span></a>
+      <a href="#/transacoes" data-rota="transacoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Transações</span></a>
+      <a href="#/metas" data-rota="metas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg><span>Metas</span></a>
+      <a href="#/categorias" data-rota="categorias"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Categorias</span></a>
     </nav>
     <div class="acoes-topo">
       <input type="month" id="mes" aria-label="Mês de referência">
-      <button class="btn" id="btnNova">+ Transação</button>
-      <button class="btn sec icone" id="btnTema" aria-label="Alternar tema">🌙</button>
+      <button class="btn btn-nova" id="btnNova" aria-label="Nova transação"><b aria-hidden="true">+</b><span class="rotulo">Nova transação</span></button>
+      <button class="btn sec icone" id="btnTema" aria-label="Alternar tema"></button>
       <button class="btn sec" id="btnConta" aria-label="Minha conta">Conta</button>
     </div>
   </header>
@@ -72,6 +78,7 @@
   <main>
     <!-- VISÃO GERAL -->
     <section data-view="visao">
+      <p class="sobretitulo">Resumo do mês</p>
       <h1 id="tituloMes">Visão geral</h1>
       <div class="kpis" id="kpis"></div>
       <div class="grade">
@@ -148,7 +155,7 @@
           <label>Tipo
             <select name="tipo"><option value="despesa">Despesa</option><option value="receita">Receita</option></select>
           </label>
-          <label>Cor<input name="cor" type="color" value="#0ea5e9"></label>
+          <label>Cor<input name="cor" type="color" value="#7c5cff"></label>
           <button class="btn">Adicionar</button>
         </form>
         <div class="card">
@@ -236,7 +243,7 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <footer class="rodape">Feito por Isaac Raphael · Python (FastAPI e PostgreSQL) + JavaScript · <a href="#" id="linkPrivacidadeRodape">Privacidade</a></footer>
+  <footer class="rodape">Feito por Isaac Raphael · <a href="#" id="linkPrivacidadeRodape">Privacidade</a></footer>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
