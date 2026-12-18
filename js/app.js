@@ -288,7 +288,8 @@ function configurar() {
 }
 
 function atualizarBotaoTema() {
-  $("btnTema").textContent = document.documentElement.dataset.tema === "escuro" ? "☀️" : "🌙";
+  $("btnTema").textContent = "◐";
+  $("btnTema").title = document.documentElement.dataset.tema === "escuro" ? "Usar tema claro" : "Usar tema escuro";
 }
 
 function baixar(conteudo, nome, tipo) {
