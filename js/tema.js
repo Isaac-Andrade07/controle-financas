@@ -1,7 +1,6 @@
-// Aplica o tema salvo antes de a página aparecer (evita piscar). Fica num arquivo separado
-// porque a política de segurança (CSP) do site não permite scripts escritos dentro do HTML.
-try {
-  document.documentElement.dataset.tema = localStorage.getItem("financas-tema") || "claro";
-} catch {
-  /* sem armazenamento */
-}
+// Aplica o tema antes de desenhar a página, para não piscar. O padrão é o escuro.
+(() => {
+  let salvo = null;
+  try { salvo = localStorage.getItem("financas-tema"); } catch { /* navegação privada */ }
+  document.documentElement.dataset.tema = salvo === "claro" ? "claro" : "escuro";
+})();
