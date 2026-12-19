@@ -2,7 +2,7 @@
 // Os arquivos do site são buscados na rede primeiro (para receber atualizações) e,
 // sem conexão, vêm do cache. Os dados financeiros (API) nunca ficam em cache.
 
-const CACHE = "minhas-financas-v4";
+const CACHE = "minhas-financas-v5";
 const ARQUIVOS = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
   "js/tema.js", "js/app.js", "js/api.js", "js/config.js", "js/regras.js", "js/graficos.js",
