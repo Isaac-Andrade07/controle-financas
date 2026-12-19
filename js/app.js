@@ -132,7 +132,7 @@ async function renderMetas() {
         <button class="btn sec mini" value="retirar">Retirar</button>
       </form>
     </article>`;
-  }).join("") || `<div class="card vazio">Crie sua primeira meta, como uma reserva de emergência ou a entrada de um carro.</div>`;
+  }).join("") || `<div class="card vazio">Nenhuma meta cadastrada.</div>`;
 }
 
 function renderCategorias() {
